@@ -209,15 +209,14 @@
         let stazArrivo = null;
         let timerSuggerimenti = null;
 
-        // Imposta data/ora attuale nel selettore
         window.addEventListener('DOMContentLoaded', () => {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('dataOraTratta').value = now.toISOString().slice(0, 16);
         });
 
-        async function fetchTreni(endpoint) {
-            const response = await fetch(`/api/treni?endpoint=${encodeURIComponent(endpoint)}`);
+        async function fetchTreni(endpoint, mode = 'mobile') {
+            const response = await fetch(`/api/treni?endpoint=${encodeURIComponent(endpoint)}&mode=${mode}`);
             if (!response.ok) throw new Error("Errore server: " + response.status);
             return await response.text();
         }
@@ -249,7 +248,7 @@
 
             timerSuggerimenti = setTimeout(async () => {
                 try {
-                    const text = await fetchTreni(`/autocompletaStazione/${encodeURIComponent(query)}`);
+                    const text = await fetchTreni(`/autocompletaStazione/${encodeURIComponent(query)}`, 'mobile');
                     if (!text || !text.includes('|')) {
                         box.style.display = 'none';
                         return;
@@ -289,17 +288,17 @@
             cont.innerHTML = '';
 
             try {
-                // Converte S07105 -> 7105 (rimuove S e zeri iniziali)
                 const codP = parseInt(stazPartenza.codice.replace(/[^0-9]/g, ''), 10);
                 const codA = parseInt(stazArrivo.codice.replace(/[^0-9]/g, ''), 10);
                 
                 const valData = document.getElementById('dataOraTratta').value;
                 const isoLocal = valData ? `${valData}:00` : new Date().toISOString().slice(0, 19);
 
-                const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`);
+                // Qui usiamo mode='web' che espone soluzioniViaggioNew
+                const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`, 'web');
                 
                 if (!raw || raw.trim() === "") {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario. Prova ad anticipare l\'ora!</p>';
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario.</p>';
                     return;
                 }
 
@@ -307,7 +306,7 @@
                 try {
                     data = JSON.parse(raw);
                 } catch (e) {
-                    cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Nessuna soluzione disponibile per questa fascia oraria.</p>`;
+                    cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Risposta non valida per questa tratta/orario.</p>`;
                     return;
                 }
 
@@ -324,7 +323,7 @@
                 }
 
                 let html = '';
-                diretti.slice(0, 8).forEach(s => {
+                diretti.slice(0, 10).forEach(s => {
                     const v = s.vehicles[0];
                     const oraP = new Date(v.orarioPartenza).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
                     const oraA = new Date(v.orarioArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -335,7 +334,7 @@
                                 <strong>${v.categoriaDescrizione || v.categoria} ${v.numeroTreno}</strong>
                                 <span>Partenza ${oraP} ➔ Arrivo ${oraA}</span>
                             </div>
-                            <button class="btn-add-mini" onclick="aggiungiDaTratta('${v.numeroTreno}', '${stazArrivo.codice}', '${stazArrivo.nome.replace(/'/g, "\\'")}')">+ Salva</button>
+                            <button class="btn-add-mini" onclick="aggiungiDaTratta('${v.numeroTreno}', '${stazArrivo.codice}', '${stazArrivo.nome.replace(/'/g, "\\'")}', '${v.categoriaDescrizione || v.categoria}')">+ Salva</button>
                         </div>
                     `;
                 });
@@ -350,14 +349,29 @@
             }
         }
 
-        async function aggiungiDaTratta(numeroTreno, idStazioneScelta, nomeStazioneScelta) {
+        async function aggiungiDaTratta(numeroTreno, idStazioneScelta, nomeStazioneScelta, categoria) {
             try {
-                const rawOrig = await fetchTreni(`/cercaNumeroTreno/${numeroTreno}`);
+                const rawOrig = await fetchTreni(`/cercaNumeroTreno/${numeroTreno}`, 'mobile');
+                
+                // Se il treno è di domani e non è ancora stato caricato nel sistema live di oggi, lo salviamo comunque!
                 if (!rawOrig || rawOrig.trim() === "") {
-                    return alert("Questo treno non è ancora partito oggi (è di domani o più tardi). Potrai salvarlo il giorno del viaggio!");
+                    preferiti.push({
+                        numero: numeroTreno,
+                        codOrigine: "",
+                        categoria: categoria || "",
+                        origine: stazPartenza ? stazPartenza.nome : "",
+                        destinazione: stazArrivo ? stazArrivo.nome : "",
+                        idStazioneScelta: idStazioneScelta,
+                        nomeStazioneScelta: nomeStazioneScelta
+                    });
+                    localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
+                    document.getElementById('risultatiTratta').innerHTML = '';
+                    aggiornaTutti(true);
+                    return;
                 }
+
                 const info = JSON.parse(rawOrig);
-                const rawDett = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${numeroTreno}/${info.millisDataPartenza}`);
+                const rawDett = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${numeroTreno}/${info.millisDataPartenza}`, 'mobile');
                 const dett = JSON.parse(rawDett);
 
                 const fermataMatch = dett.fermate.find(f => f.id === idStazioneScelta || f.stazione.toUpperCase() === nomeStazioneScelta.toUpperCase());
@@ -365,7 +379,7 @@
                 preferiti.push({
                     numero: numeroTreno,
                     codOrigine: info.codLocOrig,
-                    categoria: dett.categoria || "",
+                    categoria: dett.categoria || categoria || "",
                     origine: dett.origine,
                     destinazione: dett.destinazione,
                     idStazioneScelta: fermataMatch ? fermataMatch.id : idStazioneScelta,
@@ -396,14 +410,14 @@
             btnSalva.style.display = 'none';
 
             try {
-                const rawOrigine = await fetchTreni(`/cercaNumeroTreno/${num}`);
+                const rawOrigine = await fetchTreni(`/cercaNumeroTreno/${num}`, 'mobile');
                 if (!rawOrigine || rawOrigine.trim() === "") {
                     alert("Treno " + num + " non trovato o non circolante oggi.");
                     return;
                 }
 
                 const infoTreno = JSON.parse(rawOrigine);
-                const rawDettagli = await fetchTreni(`/andamentoTreno/${infoTreno.codLocOrig}/${num}/${infoTreno.millisDataPartenza}`);
+                const rawDettagli = await fetchTreni(`/andamentoTreno/${infoTreno.codLocOrig}/${num}/${infoTreno.millisDataPartenza}`, 'mobile');
                 const dettagli = JSON.parse(rawDettagli);
 
                 trenoCorrente = {
@@ -480,14 +494,14 @@
             for (let i = 0; i < preferiti.length; i++) {
                 const t = preferiti[i];
                 try {
-                    const rawOrig = await fetchTreni(`/cercaNumeroTreno/${t.numero}`);
+                    const rawOrig = await fetchTreni(`/cercaNumeroTreno/${t.numero}`, 'mobile');
                     if (!rawOrig || rawOrig.trim() === "") {
-                        html += creaCardErrore(t, i, "Non circolante oggi");
+                        html += creaCardErrore(t, i, "Non circolante oggi (o non ancora partito)");
                         continue;
                     }
 
                     const info = JSON.parse(rawOrig);
-                    const rawDati = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${t.numero}/${info.millisDataPartenza}`);
+                    const rawDati = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${t.numero}/${info.millisDataPartenza}`, 'mobile');
                     const dati = JSON.parse(rawDati);
 
                     const fermata = dati.fermate.find(f => f.id === t.idStazioneScelta);
@@ -519,7 +533,7 @@
                                     <button class="delete-btn" onclick="rimuoviTreno(${i})">✕</button>
                                 </div>
                             </div>
-                            <div style="font-size: 0.9rem; font-weight: 500;">${t.origine} ➔ ${t.destinazione}</div>
+                            <div style="font-size: 0.9rem; font-weight: 500;">${dati.origine || t.origine} ➔ ${dati.destinazione || t.destinazione}</div>
                             <div class="status-text">${ultimoRilevamento}</div>
                             
                             <div class="info-grid">
