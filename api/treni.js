@@ -6,11 +6,12 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Endpoint mancante' });
     }
 
-    const baseUrl = mode === 'web'
-        ? "http://viaggiatreno.it"
-        : "http://viaggiatreno.it";
+    const dominio = "http://viaggiatreno.it";
+    const percorso = mode === 'web'
+        ? "/infomobilita/resteasy/viaggiatreno"
+        : "/infomobilitamobile/resteasy/viaggiatreno";
 
-    const targetUrl = baseUrl + endpoint;
+    const targetUrl = dominio + percorso + endpoint;
 
     try {
         const response = await fetch(targetUrl, {
@@ -27,3 +28,4 @@ module.exports = async function handler(req, res) {
         res.status(500).json({ error: error.message });
     }
 };
+
