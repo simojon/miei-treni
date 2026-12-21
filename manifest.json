@@ -1,0 +1,15 @@
+{
+  "name": "I Miei Treni",
+  "short_name": "Miei Treni",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#d32f2f",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
