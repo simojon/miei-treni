@@ -185,12 +185,16 @@
         <!-- RICERCA PER TRATTA -->
         <div id="boxTratta" style="display: none; flex-direction: column; gap: 10px;">
             <div class="autocomplete-wrapper">
-                <input type="text" id="inputPartenza" placeholder="Stazione di partenza (es. Ancona)" oninput="cercaStazione(this, 'partenza')">
+                <input type="text" id="inputPartenza" placeholder="Stazione di partenza (es. Loreto)" oninput="cercaStazione(this, 'partenza')">
                 <div class="suggestions" id="suggPartenza"></div>
             </div>
             <div class="autocomplete-wrapper">
-                <input type="text" id="inputArrivo" placeholder="Stazione di arrivo (es. Bologna)" oninput="cercaStazione(this, 'arrivo')">
+                <input type="text" id="inputArrivo" placeholder="Stazione di arrivo (es. Ancona)" oninput="cercaStazione(this, 'arrivo')">
                 <div class="suggestions" id="suggArrivo"></div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <label style="font-size: 0.85rem; color: var(--muted); white-space: nowrap;">Dalle ore:</label>
+                <input type="datetime-local" id="dataOraTratta" style="flex: 1;">
             </div>
             <button id="btnCercaTratta" onclick="cercaSoluzioni()">Trova Treni</button>
             <div id="risultatiTratta"></div>
@@ -205,6 +209,13 @@
         let stazArrivo = null;
         let timerSuggerimenti = null;
 
+        // Imposta data/ora attuale nel selettore
+        window.addEventListener('DOMContentLoaded', () => {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('dataOraTratta').value = now.toISOString().slice(0, 16);
+        });
+
         async function fetchTreni(endpoint) {
             const response = await fetch(`/api/treni?endpoint=${encodeURIComponent(endpoint)}`);
             if (!response.ok) throw new Error("Errore server: " + response.status);
@@ -213,11 +224,9 @@
 
         let preferiti = JSON.parse(localStorage.getItem('mieiTreni')) || [];
         
-        // Avvio iniziale + aggiornamento automatico ogni 30 secondi
         aggiornaTutti(true);
         setInterval(() => aggiornaTutti(false), 30000);
 
-        // Gestione schede (Per Numero / Per Tratta)
         function cambiaTab(tipo) {
             document.getElementById('tabNumero').classList.toggle('active', tipo === 'numero');
             document.getElementById('tabTratta').classList.toggle('active', tipo === 'tratta');
@@ -225,7 +234,6 @@
             document.getElementById('boxTratta').style.display = tipo === 'tratta' ? 'flex' : 'none';
         }
 
-        // --- AUTOCOMPLETAMENTO STAZIONI PER TRATTA ---
         function cercaStazione(input, tipo) {
             clearTimeout(timerSuggerimenti);
             const query = input.value.trim();
@@ -253,11 +261,11 @@
                         if (!nome || !codice) return;
                         const div = document.createElement('div');
                         div.className = 'suggestion-item';
-                        div.textContent = nome;
+                        div.textContent = nome.trim();
                         div.onclick = () => {
-                            input.value = nome;
-                            if (tipo === 'partenza') stazPartenza = { nome, codice };
-                            else stazArrivo = { nome, codice };
+                            input.value = nome.trim();
+                            if (tipo === 'partenza') stazPartenza = { nome: nome.trim(), codice: codice.trim() };
+                            else stazArrivo = { nome: nome.trim(), codice: codice.trim() };
                             box.style.display = 'none';
                         };
                         box.appendChild(div);
@@ -269,10 +277,9 @@
             }, 300);
         }
 
-        // --- RICERCA SOLUZIONI TRA DUE STAZIONI ---
         async function cercaSoluzioni() {
             if (!stazPartenza || !stazArrivo) {
-                return alert("Seleziona sia la stazione di partenza che quella di arrivo dai suggerimenti!");
+                return alert("Clicca sul nome della stazione dal menu a tendina che compare mentre scrivi!");
             }
 
             const btn = document.getElementById('btnCercaTratta');
@@ -282,27 +289,37 @@
             cont.innerHTML = '';
 
             try {
-                // Pulisce codice stazione (es. S07100 -> 7100)
-                const codP = stazPartenza.codice.replace(/^S0*/, '');
-                const codA = stazArrivo.codice.replace(/^S0*/, '');
+                // Converte S07105 -> 7105 (rimuove S e zeri iniziali)
+                const codP = parseInt(stazPartenza.codice.replace(/[^0-9]/g, ''), 10);
+                const codA = parseInt(stazArrivo.codice.replace(/[^0-9]/g, ''), 10);
                 
-                // Data attuale in formato ISO senza fuso (es. 2026-12-21T22:58:00)
-                const now = new Date();
-                const isoLocal = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 19);
+                const valData = document.getElementById('dataOraTratta').value;
+                const isoLocal = valData ? `${valData}:00` : new Date().toISOString().slice(0, 19);
 
                 const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`);
-                const data = JSON.parse(raw);
-
-                if (!data.soluzioni || data.soluzioni.length === 0) {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno diretto trovato nelle prossime ore.</p>';
+                
+                if (!raw || raw.trim() === "") {
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario. Prova ad anticipare l\'ora!</p>';
                     return;
                 }
 
-                // Filtra solo treni diretti (1 veicolo) per monitoraggio diretto
+                let data;
+                try {
+                    data = JSON.parse(raw);
+                } catch (e) {
+                    cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Nessuna soluzione disponibile per questa fascia oraria.</p>`;
+                    return;
+                }
+
+                if (!data.soluzioni || data.soluzioni.length === 0) {
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario.</p>';
+                    return;
+                }
+
                 const diretti = data.soluzioni.filter(s => s.vehicles && s.vehicles.length === 1);
 
                 if (diretti.length === 0) {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Trovate solo soluzioni con cambi. Prova a cercare per numero treno.</p>';
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Trovate solo soluzioni con cambi. Prova a cambiare orario.</p>';
                     return;
                 }
 
@@ -326,7 +343,7 @@
 
             } catch (err) {
                 console.error(err);
-                alert("Errore nella ricerca della tratta.");
+                cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Errore: ${err.message}</p>`;
             } finally {
                 btn.textContent = "Trova Treni";
                 btn.disabled = false;
@@ -337,13 +354,12 @@
             try {
                 const rawOrig = await fetchTreni(`/cercaNumeroTreno/${numeroTreno}`);
                 if (!rawOrig || rawOrig.trim() === "") {
-                    return alert("Treno non ancora attivo nel sistema per oggi. Riprova più tardi o aggiungilo per numero.");
+                    return alert("Questo treno non è ancora partito oggi (è di domani o più tardi). Potrai salvarlo il giorno del viaggio!");
                 }
                 const info = JSON.parse(rawOrig);
                 const rawDett = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${numeroTreno}/${info.millisDataPartenza}`);
                 const dett = JSON.parse(rawDett);
 
-                // Trova l'ID esatto della fermata nell'elenco del treno
                 const fermataMatch = dett.fermate.find(f => f.id === idStazioneScelta || f.stazione.toUpperCase() === nomeStazioneScelta.toUpperCase());
 
                 preferiti.push({
@@ -366,7 +382,6 @@
             }
         }
 
-        // --- RICERCA PER NUMERO TRENO ---
         async function cercaFermate() {
             const num = document.getElementById('numeroTreno').value.trim();
             if (!num) return alert("Inserisci il numero del treno!");
@@ -446,7 +461,6 @@
             aggiornaTutti(true);
         }
 
-        // --- AGGIORNAMENTO DASHBOARD ---
         async function aggiornaTutti(mostraCaricamento = false) {
             const container = document.getElementById('listaTreni');
             const lastUpdateEl = document.getElementById('lastUpdate');
