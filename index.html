@@ -276,6 +276,15 @@
             }, 300);
         }
 
+        // Formatta data per l'API /partenze/ (es. "Tue Dec 22 2026 05:00:00 GMT+0100")
+        function formattaDataViaggiatreno(dateObj) {
+            const giorni = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const mesi = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${giorni[dateObj.getDay()]} ${mesi[dateObj.getMonth()]} ${pad(dateObj.getDate())} ${dateObj.getFullYear()} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:00 GMT+0100`;
+        }
+
+        // --- RICERCA PER TRATTA TRAMITE TABELLONE PARTENZE ---
         async function cercaSoluzioni() {
             if (!stazPartenza || !stazArrivo) {
                 return alert("Clicca sul nome della stazione dal menu a tendina che compare mentre scrivi!");
@@ -283,58 +292,76 @@
 
             const btn = document.getElementById('btnCercaTratta');
             const cont = document.getElementById('risultatiTratta');
-            btn.textContent = "Ricerca in corso...";
+            btn.textContent = "Controllo tabellone...";
             btn.disabled = true;
             cont.innerHTML = '';
 
             try {
-                const codP = parseInt(stazPartenza.codice.replace(/[^0-9]/g, ''), 10);
-                const codA = parseInt(stazArrivo.codice.replace(/[^0-9]/g, ''), 10);
-                
                 const valData = document.getElementById('dataOraTratta').value;
-                const isoLocal = valData ? `${valData}:00` : new Date().toISOString().slice(0, 19);
+                const dataScelta = valData ? new Date(valData) : new Date();
+                const dataStr = formattaDataViaggiatreno(dataScelta);
 
-                // Usiamo mode='mobile' anche per soluzioniViaggioNew
-                const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`, 'mobile');
-                
-                if (!raw || raw.trim() === "") {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario.</p>';
+                // Scarica tutte le partenze dalla stazione di partenza all'orario scelto
+                const rawPartenze = await fetchTreni(`/partenze/${stazPartenza.codice}/${encodeURIComponent(dataStr)}`, 'mobile');
+                const partenze = JSON.parse(rawPartenze);
+
+                if (!Array.isArray(partenze) || partenze.length === 0) {
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno in partenza trovato per questo orario.</p>';
                     return;
                 }
 
-                let data;
-                try {
-                    data = JSON.parse(raw);
-                } catch (e) {
-                    cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Nessun treno trovato per questa tratta/orario.</p>`;
-                    return;
-                }
+                // Controlla i primi 15 treni in partenza per vedere quali fermano alla stazione di arrivo
+                const candidati = partenze.slice(0, 15);
+                const validi = [];
 
-                if (!data.soluzioni || data.soluzioni.length === 0) {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario.</p>';
-                    return;
-                }
+                await Promise.all(candidati.map(async (t) => {
+                    try {
+                        const rawDett = await fetchTreni(`/andamentoTreno/${t.codOrigine}/${t.numeroTreno}/${t.dataPartenzaTreno}`, 'mobile');
+                        const dett = JSON.parse(rawDett);
+                        if (!dett || !dett.fermate) return;
 
-                const diretti = data.soluzioni.filter(s => s.vehicles && s.vehicles.length === 1);
+                        const idxP = dett.fermate.findIndex(f => f.id === stazPartenza.codice || f.stazione.toUpperCase() === stazPartenza.nome.toUpperCase());
+                        const idxA = dett.fermate.findIndex(f => f.id === stazArrivo.codice || f.stazione.toUpperCase() === stazArrivo.nome.toUpperCase());
 
-                if (diretti.length === 0) {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Trovate solo soluzioni con cambi. Prova a cambiare orario.</p>';
+                        // Verifica che il treno fermi ad entrambe le stazioni e che l'arrivo sia DOPO la partenza
+                        if (idxP !== -1 && idxA !== -1 && idxA > idxP) {
+                            const fPart = dett.fermate[idxP];
+                            const fArr = dett.fermate[idxA];
+                            validi.push({
+                                numeroTreno: t.numeroTreno,
+                                categoria: t.categoriaDescrizione || t.categoria || "",
+                                codOrigine: t.codOrigine,
+                                oraPartenza: fPart.partenza_teorica,
+                                oraArrivo: fArr.arrivo_teorica,
+                                idArrivo: fArr.id,
+                                nomeArrivo: fArr.stazione,
+                                origine: dett.origine,
+                                destinazione: dett.destinazione
+                            });
+                        }
+                    } catch (e) {}
+                }));
+
+                // Ordina per orario di partenza
+                validi.sort((a, b) => a.oraPartenza - b.oraPartenza);
+
+                if (validi.length === 0) {
+                    cont.innerHTML = `<p style="font-size:0.9rem; color:#64748b;">Nessun treno diretto da ${stazPartenza.nome} a ${stazArrivo.nome} nelle prossime ore.</p>`;
                     return;
                 }
 
                 let html = '';
-                diretti.slice(0, 10).forEach(s => {
-                    const v = s.vehicles[0];
-                    const oraP = new Date(v.orarioPartenza).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-                    const oraA = new Date(v.orarioArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                validi.forEach(v => {
+                    const oraP = v.oraPartenza ? new Date(v.oraPartenza).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : "--:--";
+                    const oraA = v.oraArrivo ? new Date(v.oraArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : "--:--";
                     
                     html += `
                         <div class="soluzione-item">
                             <div class="soluzione-info">
-                                <strong>${v.categoriaDescrizione || v.categoria} ${v.numeroTreno}</strong>
+                                <strong>${v.categoria} ${v.numeroTreno}</strong>
                                 <span>Partenza ${oraP} ➔ Arrivo ${oraA}</span>
                             </div>
-                            <button class="btn-add-mini" onclick="aggiungiDaTratta('${v.numeroTreno}', '${stazArrivo.codice}', '${stazArrivo.nome.replace(/'/g, "\\'")}', '${v.categoriaDescrizione || v.categoria}')">+ Salva</button>
+                            <button class="btn-add-mini" onclick="salvaDiretto('${v.numeroTreno}', '${v.codOrigine}', '${v.categoria}', '${v.origine.replace(/'/g, "\\'")}', '${v.destinazione.replace(/'/g, "\\'")}', '${v.idArrivo}', '${v.nomeArrivo.replace(/'/g, "\\'")}')">+ Salva</button>
                         </div>
                     `;
                 });
@@ -349,50 +376,21 @@
             }
         }
 
-        async function aggiungiDaTratta(numeroTreno, idStazioneScelta, nomeStazioneScelta, categoria) {
-            try {
-                const rawOrig = await fetchTreni(`/cercaNumeroTreno/${numeroTreno}`, 'mobile');
-                
-                if (!rawOrig || rawOrig.trim() === "") {
-                    preferiti.push({
-                        numero: numeroTreno,
-                        codOrigine: "",
-                        categoria: categoria || "",
-                        origine: stazPartenza ? stazPartenza.nome : "",
-                        destinazione: stazArrivo ? stazArrivo.nome : "",
-                        idStazioneScelta: idStazioneScelta,
-                        nomeStazioneScelta: nomeStazioneScelta
-                    });
-                    localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
-                    document.getElementById('risultatiTratta').innerHTML = '';
-                    aggiornaTutti(true);
-                    return;
-                }
-
-                const info = JSON.parse(rawOrig);
-                const rawDett = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${numeroTreno}/${info.millisDataPartenza}`, 'mobile');
-                const dett = JSON.parse(rawDett);
-
-                const fermataMatch = dett.fermate.find(f => f.id === idStazioneScelta || f.stazione.toUpperCase() === nomeStazioneScelta.toUpperCase());
-
-                preferiti.push({
-                    numero: numeroTreno,
-                    codOrigine: info.codLocOrig,
-                    categoria: dett.categoria || categoria || "",
-                    origine: dett.origine,
-                    destinazione: dett.destinazione,
-                    idStazioneScelta: fermataMatch ? fermataMatch.id : idStazioneScelta,
-                    nomeStazioneScelta: fermataMatch ? fermataMatch.stazione : nomeStazioneScelta
-                });
-
-                localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
-                document.getElementById('risultatiTratta').innerHTML = '';
-                document.getElementById('inputPartenza').value = '';
-                document.getElementById('inputArrivo').value = '';
-                aggiornaTutti(true);
-            } catch (e) {
-                alert("Impossibile salvare questo treno ora: " + e.message);
-            }
+        function salvaDiretto(numero, codOrigine, categoria, origine, destinazione, idStazioneScelta, nomeStazioneScelta) {
+            preferiti.push({
+                numero,
+                codOrigine,
+                categoria,
+                origine,
+                destinazione,
+                idStazioneScelta,
+                nomeStazioneScelta
+            });
+            localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
+            document.getElementById('risultatiTratta').innerHTML = '';
+            document.getElementById('inputPartenza').value = '';
+            document.getElementById('inputArrivo').value = '';
+            aggiornaTutti(true);
         }
 
         async function cercaFermate() {
