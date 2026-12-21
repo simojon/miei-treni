@@ -23,7 +23,27 @@
             max-width: 500px;
             margin-inline: auto;
         }
-        h1 { font-size: 1.5rem; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        h1 { font-size: 1.5rem; margin: 0; display: flex; justify-content: space-between; align-items: center; }
+        .sub-header { font-size: 0.78rem; color: var(--muted); margin: 4px 0 15px 0; display: flex; justify-content: space-between; }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: #e2e8f0;
+            color: var(--text);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
         .add-box {
             background: var(--card);
             padding: 15px;
@@ -39,6 +59,8 @@
             border-radius: 8px;
             border: 1px solid #cbd5e1;
             font-size: 1rem;
+            box-sizing: border-box;
+            width: 100%;
         }
         button {
             background-color: var(--primary);
@@ -48,7 +70,47 @@
             cursor: pointer;
         }
         button:active { opacity: 0.8; }
-        .btn-refresh { background-color: #334155; padding: 8px 12px; font-size: 0.85rem; }
+        .btn-refresh { background-color: #334155; padding: 8px 12px; font-size: 0.85rem; width: auto; }
+        .autocomplete-wrapper { position: relative; }
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .suggestion-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.95rem;
+        }
+        .suggestion-item:hover { background-color: #f8fafc; }
+        .soluzione-item {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+        .soluzione-info strong { display: block; font-size: 1rem; }
+        .soluzione-info span { font-size: 0.85rem; color: var(--muted); }
+        .btn-add-mini {
+            width: auto;
+            padding: 8px 12px;
+            background-color: var(--green);
+            font-size: 0.85rem;
+        }
         .train-card {
             background: var(--card);
             padding: 16px;
@@ -69,6 +131,7 @@
             color: var(--muted);
             padding: 4px 8px;
             font-size: 0.9rem;
+            width: auto;
         }
         .badge {
             padding: 4px 8px;
@@ -96,22 +159,51 @@
 
     <h1>
         🚆 I Miei Treni
-        <button class="btn-refresh" onclick="aggiornaTutti()">Aggiorna</button>
+        <button class="btn-refresh" onclick="aggiornaTutti(true)">Aggiorna</button>
     </h1>
+    <div class="sub-header">
+        <span id="lastUpdate">In attesa...</span>
+        <span>Auto-aggiornamento: 30s</span>
+    </div>
 
     <div class="add-box">
-        <div style="display: flex; gap: 8px;">
-            <input type="number" id="numeroTreno" placeholder="Es. 8815 o 9615" style="flex: 1;">
-            <button id="btnCerca" onclick="cercaFermate()">Cerca</button>
+        <div class="tabs">
+            <button class="tab-btn active" id="tabNumero" onclick="cambiaTab('numero')">Per Numero</button>
+            <button class="tab-btn" id="tabTratta" onclick="cambiaTab('tratta')">Per Tratta</button>
         </div>
-        <select id="selectStazione" style="display: none;"></select>
-        <button id="btnSalva" onclick="salvaTreno()" style="display: none; background-color: #16a34a;">+ Aggiungi ai preferiti</button>
+
+        <!-- RICERCA PER NUMERO -->
+        <div id="boxNumero" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; gap: 8px;">
+                <input type="number" id="numeroTreno" placeholder="Es. 8815 o 19700" style="flex: 1;">
+                <button id="btnCerca" onclick="cercaFermate()" style="width: auto;">Cerca</button>
+            </div>
+            <select id="selectStazione" style="display: none;"></select>
+            <button id="btnSalva" onclick="salvaTreno()" style="display: none; background-color: #16a34a;">+ Aggiungi ai preferiti</button>
+        </div>
+
+        <!-- RICERCA PER TRATTA -->
+        <div id="boxTratta" style="display: none; flex-direction: column; gap: 10px;">
+            <div class="autocomplete-wrapper">
+                <input type="text" id="inputPartenza" placeholder="Stazione di partenza (es. Ancona)" oninput="cercaStazione(this, 'partenza')">
+                <div class="suggestions" id="suggPartenza"></div>
+            </div>
+            <div class="autocomplete-wrapper">
+                <input type="text" id="inputArrivo" placeholder="Stazione di arrivo (es. Bologna)" oninput="cercaStazione(this, 'arrivo')">
+                <div class="suggestions" id="suggArrivo"></div>
+            </div>
+            <button id="btnCercaTratta" onclick="cercaSoluzioni()">Trova Treni</button>
+            <div id="risultatiTratta"></div>
+        </div>
     </div>
 
     <div id="listaTreni"></div>
 
     <script>
         let trenoCorrente = null;
+        let stazPartenza = null;
+        let stazArrivo = null;
+        let timerSuggerimenti = null;
 
         async function fetchTreni(endpoint) {
             const response = await fetch(`/api/treni?endpoint=${encodeURIComponent(endpoint)}`);
@@ -120,8 +212,161 @@
         }
 
         let preferiti = JSON.parse(localStorage.getItem('mieiTreni')) || [];
-        aggiornaTutti();
+        
+        // Avvio iniziale + aggiornamento automatico ogni 30 secondi
+        aggiornaTutti(true);
+        setInterval(() => aggiornaTutti(false), 30000);
 
+        // Gestione schede (Per Numero / Per Tratta)
+        function cambiaTab(tipo) {
+            document.getElementById('tabNumero').classList.toggle('active', tipo === 'numero');
+            document.getElementById('tabTratta').classList.toggle('active', tipo === 'tratta');
+            document.getElementById('boxNumero').style.display = tipo === 'numero' ? 'flex' : 'none';
+            document.getElementById('boxTratta').style.display = tipo === 'tratta' ? 'flex' : 'none';
+        }
+
+        // --- AUTOCOMPLETAMENTO STAZIONI PER TRATTA ---
+        function cercaStazione(input, tipo) {
+            clearTimeout(timerSuggerimenti);
+            const query = input.value.trim();
+            const box = document.getElementById(tipo === 'partenza' ? 'suggPartenza' : 'suggArrivo');
+            
+            if (tipo === 'partenza') stazPartenza = null;
+            else stazArrivo = null;
+
+            if (query.length < 2) {
+                box.style.display = 'none';
+                return;
+            }
+
+            timerSuggerimenti = setTimeout(async () => {
+                try {
+                    const text = await fetchTreni(`/autocompletaStazione/${encodeURIComponent(query)}`);
+                    if (!text || !text.includes('|')) {
+                        box.style.display = 'none';
+                        return;
+                    }
+                    const righe = text.trim().split('\n');
+                    box.innerHTML = '';
+                    righe.forEach(r => {
+                        const [nome, codice] = r.split('|');
+                        if (!nome || !codice) return;
+                        const div = document.createElement('div');
+                        div.className = 'suggestion-item';
+                        div.textContent = nome;
+                        div.onclick = () => {
+                            input.value = nome;
+                            if (tipo === 'partenza') stazPartenza = { nome, codice };
+                            else stazArrivo = { nome, codice };
+                            box.style.display = 'none';
+                        };
+                        box.appendChild(div);
+                    });
+                    box.style.display = 'block';
+                } catch (e) {
+                    console.error(e);
+                }
+            }, 300);
+        }
+
+        // --- RICERCA SOLUZIONI TRA DUE STAZIONI ---
+        async function cercaSoluzioni() {
+            if (!stazPartenza || !stazArrivo) {
+                return alert("Seleziona sia la stazione di partenza che quella di arrivo dai suggerimenti!");
+            }
+
+            const btn = document.getElementById('btnCercaTratta');
+            const cont = document.getElementById('risultatiTratta');
+            btn.textContent = "Ricerca in corso...";
+            btn.disabled = true;
+            cont.innerHTML = '';
+
+            try {
+                // Pulisce codice stazione (es. S07100 -> 7100)
+                const codP = stazPartenza.codice.replace(/^S0*/, '');
+                const codA = stazArrivo.codice.replace(/^S0*/, '');
+                
+                // Data attuale in formato ISO senza fuso (es. 2026-12-21T22:58:00)
+                const now = new Date();
+                const isoLocal = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 19);
+
+                const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`);
+                const data = JSON.parse(raw);
+
+                if (!data.soluzioni || data.soluzioni.length === 0) {
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno diretto trovato nelle prossime ore.</p>';
+                    return;
+                }
+
+                // Filtra solo treni diretti (1 veicolo) per monitoraggio diretto
+                const diretti = data.soluzioni.filter(s => s.vehicles && s.vehicles.length === 1);
+
+                if (diretti.length === 0) {
+                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Trovate solo soluzioni con cambi. Prova a cercare per numero treno.</p>';
+                    return;
+                }
+
+                let html = '';
+                diretti.slice(0, 8).forEach(s => {
+                    const v = s.vehicles[0];
+                    const oraP = new Date(v.orarioPartenza).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                    const oraA = new Date(v.orarioArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                    
+                    html += `
+                        <div class="soluzione-item">
+                            <div class="soluzione-info">
+                                <strong>${v.categoriaDescrizione || v.categoria} ${v.numeroTreno}</strong>
+                                <span>Partenza ${oraP} ➔ Arrivo ${oraA}</span>
+                            </div>
+                            <button class="btn-add-mini" onclick="aggiungiDaTratta('${v.numeroTreno}', '${stazArrivo.codice}', '${stazArrivo.nome.replace(/'/g, "\\'")}')">+ Salva</button>
+                        </div>
+                    `;
+                });
+                cont.innerHTML = html;
+
+            } catch (err) {
+                console.error(err);
+                alert("Errore nella ricerca della tratta.");
+            } finally {
+                btn.textContent = "Trova Treni";
+                btn.disabled = false;
+            }
+        }
+
+        async function aggiungiDaTratta(numeroTreno, idStazioneScelta, nomeStazioneScelta) {
+            try {
+                const rawOrig = await fetchTreni(`/cercaNumeroTreno/${numeroTreno}`);
+                if (!rawOrig || rawOrig.trim() === "") {
+                    return alert("Treno non ancora attivo nel sistema per oggi. Riprova più tardi o aggiungilo per numero.");
+                }
+                const info = JSON.parse(rawOrig);
+                const rawDett = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${numeroTreno}/${info.millisDataPartenza}`);
+                const dett = JSON.parse(rawDett);
+
+                // Trova l'ID esatto della fermata nell'elenco del treno
+                const fermataMatch = dett.fermate.find(f => f.id === idStazioneScelta || f.stazione.toUpperCase() === nomeStazioneScelta.toUpperCase());
+
+                preferiti.push({
+                    numero: numeroTreno,
+                    codOrigine: info.codLocOrig,
+                    categoria: dett.categoria || "",
+                    origine: dett.origine,
+                    destinazione: dett.destinazione,
+                    idStazioneScelta: fermataMatch ? fermataMatch.id : idStazioneScelta,
+                    nomeStazioneScelta: fermataMatch ? fermataMatch.stazione : nomeStazioneScelta
+                });
+
+                localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
+                document.getElementById('risultatiTratta').innerHTML = '';
+                document.getElementById('inputPartenza').value = '';
+                document.getElementById('inputArrivo').value = '';
+                aggiornaTutti(true);
+            } catch (e) {
+                alert("Impossibile salvare questo treno ora: " + e.message);
+            }
+        }
+
+        // --- RICERCA PER NUMERO TRENO ---
         async function cercaFermate() {
             const num = document.getElementById('numeroTreno').value.trim();
             if (!num) return alert("Inserisci il numero del treno!");
@@ -137,34 +382,18 @@
 
             try {
                 const rawOrigine = await fetchTreni(`/cercaNumeroTreno/${num}`);
-                
                 if (!rawOrigine || rawOrigine.trim() === "") {
                     alert("Treno " + num + " non trovato o non circolante oggi.");
                     return;
                 }
 
-                let infoTreno;
-                try {
-                    infoTreno = JSON.parse(rawOrigine);
-                } catch (e) {
-                    alert("Risposta inattesa dal server:\n" + rawOrigine.substring(0, 150));
-                    return;
-                }
-
-                const codOrigine = infoTreno.codLocOrig;
-                const timestamp = infoTreno.millisDataPartenza;
-
-                if (!codOrigine || !timestamp) {
-                    alert("Dati partenza mancanti per il treno " + num);
-                    return;
-                }
-
-                const rawDettagli = await fetchTreni(`/andamentoTreno/${codOrigine}/${num}/${timestamp}`);
+                const infoTreno = JSON.parse(rawOrigine);
+                const rawDettagli = await fetchTreni(`/andamentoTreno/${infoTreno.codLocOrig}/${num}/${infoTreno.millisDataPartenza}`);
                 const dettagli = JSON.parse(rawDettagli);
 
                 trenoCorrente = {
                     numero: num,
-                    codOrigine: codOrigine,
+                    codOrigine: infoTreno.codLocOrig,
                     categoria: dettagli.categoria || "",
                     origine: dettagli.origine,
                     destinazione: dettagli.destinazione
@@ -182,7 +411,6 @@
                 btnSalva.style.display = 'block';
 
             } catch (err) {
-                console.error(err);
                 alert("Errore: " + err.message);
             } finally {
                 btnCerca.textContent = "Cerca";
@@ -209,23 +437,30 @@
             select.style.display = 'none';
             document.getElementById('btnSalva').style.display = 'none';
             
-            aggiornaTutti();
+            aggiornaTutti(true);
         }
 
         function rimuoviTreno(index) {
             preferiti.splice(index, 1);
             localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
-            aggiornaTutti();
+            aggiornaTutti(true);
         }
 
-        async function aggiornaTutti() {
+        // --- AGGIORNAMENTO DASHBOARD ---
+        async function aggiornaTutti(mostraCaricamento = false) {
             const container = document.getElementById('listaTreni');
+            const lastUpdateEl = document.getElementById('lastUpdate');
+
             if (preferiti.length === 0) {
                 container.innerHTML = '<p style="text-align:center; color:#64748b;">Nessun treno salvato. Aggiungine uno qui sopra!</p>';
+                lastUpdateEl.textContent = "Nessun treno attivo";
                 return;
             }
 
-            container.innerHTML = '<p style="text-align:center; color:#64748b;">Aggiornamento in corso...</p>';
+            if (mostraCaricamento) {
+                container.innerHTML = '<p style="text-align:center; color:#64748b;">Aggiornamento in corso...</p>';
+            }
+
             let html = '';
 
             for (let i = 0; i < preferiti.length; i++) {
@@ -292,6 +527,8 @@
             }
 
             container.innerHTML = html;
+            const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            lastUpdateEl.textContent = `Aggiornato alle ${ora}`;
         }
 
         function creaCardErrore(t, index, msg) {
