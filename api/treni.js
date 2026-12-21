@@ -1,10 +1,15 @@
 module.exports = async function handler(req, res) {
     const endpoint = req.query.endpoint;
+    const mode = req.query.mode || 'mobile';
+
     if (!endpoint) {
         return res.status(400).json({ error: 'Endpoint mancante' });
     }
 
-    const baseUrl = "http://www.viaggiatreno.it/infomobilitamobile/resteasy/viaggiatreno";
+    const baseUrl = mode === 'web'
+        ? "http://viaggiatreno.it"
+        : "http://viaggiatreno.it";
+
     const targetUrl = baseUrl + endpoint;
 
     try {
@@ -22,5 +27,3 @@ module.exports = async function handler(req, res) {
         res.status(500).json({ error: error.message });
     }
 };
-
-
