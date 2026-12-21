@@ -294,8 +294,8 @@
                 const valData = document.getElementById('dataOraTratta').value;
                 const isoLocal = valData ? `${valData}:00` : new Date().toISOString().slice(0, 19);
 
-                // Qui usiamo mode='web' che espone soluzioniViaggioNew
-                const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`, 'web');
+                // Usiamo mode='mobile' anche per soluzioniViaggioNew
+                const raw = await fetchTreni(`/soluzioniViaggioNew/${codP}/${codA}/${isoLocal}`, 'mobile');
                 
                 if (!raw || raw.trim() === "") {
                     cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno trovato per questo orario.</p>';
@@ -306,7 +306,7 @@
                 try {
                     data = JSON.parse(raw);
                 } catch (e) {
-                    cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Risposta non valida per questa tratta/orario.</p>`;
+                    cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Nessun treno trovato per questa tratta/orario.</p>`;
                     return;
                 }
 
@@ -353,7 +353,6 @@
             try {
                 const rawOrig = await fetchTreni(`/cercaNumeroTreno/${numeroTreno}`, 'mobile');
                 
-                // Se il treno è di domani e non è ancora stato caricato nel sistema live di oggi, lo salviamo comunque!
                 if (!rawOrig || rawOrig.trim() === "") {
                     preferiti.push({
                         numero: numeroTreno,
