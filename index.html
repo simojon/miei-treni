@@ -101,7 +101,7 @@
 
     <div class="add-box">
         <div style="display: flex; gap: 8px;">
-            <input type="number" id="numeroTreno" placeholder="Es. 8811 o 19700" style="flex: 1;">
+            <input type="number" id="numeroTreno" placeholder="Es. 8815 o 9615" style="flex: 1;">
             <button id="btnCerca" onclick="cercaFermate()">Cerca</button>
         </div>
         <select id="selectStazione" style="display: none;"></select>
@@ -115,7 +115,7 @@
 
         async function fetchTreni(endpoint) {
             const response = await fetch(`/api/treni?endpoint=${encodeURIComponent(endpoint)}`);
-            if (!response.ok) throw new Error("Errore server");
+            if (!response.ok) throw new Error("Errore server: " + response.status);
             return await response.text();
         }
 
@@ -136,20 +136,31 @@
             btnSalva.style.display = 'none';
 
             try {
-                const textOrigine = await fetchTreni(`/cercaNumeroTrenoTrenoAutocomplete/${num}`);
+                const rawOrigine = await fetchTreni(`/cercaNumeroTreno/${num}`);
                 
-                if (!textOrigine || !textOrigine.includes('|')) {
-                    alert("Treno non trovato o non circolante oggi.");
+                if (!rawOrigine || rawOrigine.trim() === "") {
+                    alert("Treno " + num + " non trovato o non circolante oggi.");
                     return;
                 }
 
-                const righe = textOrigine.trim().split('\n');
-                const dati = righe[0].split('|')[1].split('-');
-                const codOrigine = dati[1];
-                const timestamp = dati[2];
+                let infoTreno;
+                try {
+                    infoTreno = JSON.parse(rawOrigine);
+                } catch (e) {
+                    alert("Risposta inattesa dal server:\n" + rawOrigine.substring(0, 150));
+                    return;
+                }
 
-                const textDettagli = await fetchTreni(`/andamentoTreno/${codOrigine}/${num}/${timestamp}`);
-                const dettagli = JSON.parse(textDettagli);
+                const codOrigine = infoTreno.codLocOrig;
+                const timestamp = infoTreno.millisDataPartenza;
+
+                if (!codOrigine || !timestamp) {
+                    alert("Dati partenza mancanti per il treno " + num);
+                    return;
+                }
+
+                const rawDettagli = await fetchTreni(`/andamentoTreno/${codOrigine}/${num}/${timestamp}`);
+                const dettagli = JSON.parse(rawDettagli);
 
                 trenoCorrente = {
                     numero: num,
@@ -172,7 +183,7 @@
 
             } catch (err) {
                 console.error(err);
-                alert("Errore nel recupero dati: " + err.message);
+                alert("Errore: " + err.message);
             } finally {
                 btnCerca.textContent = "Cerca";
                 btnCerca.disabled = false;
@@ -220,16 +231,15 @@
             for (let i = 0; i < preferiti.length; i++) {
                 const t = preferiti[i];
                 try {
-                    const textOrig = await fetchTreni(`/cercaNumeroTrenoTrenoAutocomplete/${t.numero}`);
-                    
-                    if (!textOrig || !textOrig.includes('|')) {
+                    const rawOrig = await fetchTreni(`/cercaNumeroTreno/${t.numero}`);
+                    if (!rawOrig || rawOrig.trim() === "") {
                         html += creaCardErrore(t, i, "Non circolante oggi");
                         continue;
                     }
 
-                    const timestamp = textOrig.trim().split('\n')[0].split('|')[1].split('-')[2];
-                    const textDati = await fetchTreni(`/andamentoTreno/${t.codOrigine}/${t.numero}/${timestamp}`);
-                    const dati = JSON.parse(textDati);
+                    const info = JSON.parse(rawOrig);
+                    const rawDati = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${t.numero}/${info.millisDataPartenza}`);
+                    const dati = JSON.parse(rawDati);
 
                     const fermata = dati.fermate.find(f => f.id === t.idStazioneScelta);
                     
