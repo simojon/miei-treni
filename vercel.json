@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/treni.js": {
+      "regions": ["mxp1"]
+    }
+  }
+}
