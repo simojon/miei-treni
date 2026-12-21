@@ -185,11 +185,11 @@
         <!-- RICERCA PER TRATTA -->
         <div id="boxTratta" style="display: none; flex-direction: column; gap: 10px;">
             <div class="autocomplete-wrapper">
-                <input type="text" id="inputPartenza" placeholder="Stazione di partenza (es. Loreto)" oninput="cercaStazione(this, 'partenza')">
+                <input type="text" id="inputPartenza" placeholder="Stazione di partenza (es. Ancona)" oninput="cercaStazione(this, 'partenza')">
                 <div class="suggestions" id="suggPartenza"></div>
             </div>
             <div class="autocomplete-wrapper">
-                <input type="text" id="inputArrivo" placeholder="Stazione di arrivo (es. Ancona)" oninput="cercaStazione(this, 'arrivo')">
+                <input type="text" id="inputArrivo" placeholder="Stazione di arrivo (es. Pesaro)" oninput="cercaStazione(this, 'arrivo')">
                 <div class="suggestions" id="suggArrivo"></div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
@@ -276,15 +276,13 @@
             }, 300);
         }
 
-        // Formatta data per l'API /partenze/ (es. "Tue Dec 22 2026 05:00:00 GMT+0100")
         function formattaDataViaggiatreno(dateObj) {
             const giorni = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
             const mesi = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const pad = (n) => String(n).padStart(2, '0');
-            return `${giorni[dateObj.getDay()]} ${mesi[dateObj.getMonth()]} ${pad(dateObj.getDate())} ${dateObj.getFullYear()} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:00 GMT+0100`;
+            return `${giorni[dateObj.getDay()]} ${mesi[dateObj.getMonth()]} ${pad(dateObj.getDate())} ${dateObj.getFullYear()} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:00`;
         }
 
-        // --- RICERCA PER TRATTA TRAMITE TABELLONE PARTENZE ---
         async function cercaSoluzioni() {
             if (!stazPartenza || !stazArrivo) {
                 return alert("Clicca sul nome della stazione dal menu a tendina che compare mentre scrivi!");
@@ -299,18 +297,30 @@
             try {
                 const valData = document.getElementById('dataOraTratta').value;
                 const dataScelta = valData ? new Date(valData) : new Date();
-                const dataStr = formattaDataViaggiatreno(dataScelta);
+                const oggi = new Date();
+                
+                // Controllo se l'utente ha selezionato un giorno futuro
+                const isDomaniOPiu = dataScelta.getDate() !== oggi.getDate() || dataScelta.getMonth() !== oggi.getMonth();
 
-                // Scarica tutte le partenze dalla stazione di partenza all'orario scelto
+                const dataStr = formattaDataViaggiatreno(dataScelta);
                 const rawPartenze = await fetchTreni(`/partenze/${stazPartenza.codice}/${encodeURIComponent(dataStr)}`, 'mobile');
-                const partenze = JSON.parse(rawPartenze);
+                
+                let partenze = [];
+                try {
+                    partenze = JSON.parse(rawPartenze);
+                } catch (e) {
+                    partenze = [];
+                }
 
                 if (!Array.isArray(partenze) || partenze.length === 0) {
-                    cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno in partenza trovato per questo orario.</p>';
+                    if (isDomaniOPiu) {
+                        cont.innerHTML = '<p style="font-size:0.88rem; color:#ea580c;">ℹ️ I tabelloni in tempo reale di Viaggiatreno mostrano solo i treni della <strong>giornata di oggi</strong>. Riprova domani mattina oppure aggiungi il treno tramite il suo numero!</p>';
+                    } else {
+                        cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno in partenza trovato nelle prossime ore di oggi.</p>';
+                    }
                     return;
                 }
 
-                // Controlla i primi 15 treni in partenza per vedere quali fermano alla stazione di arrivo
                 const candidati = partenze.slice(0, 15);
                 const validi = [];
 
@@ -323,7 +333,6 @@
                         const idxP = dett.fermate.findIndex(f => f.id === stazPartenza.codice || f.stazione.toUpperCase() === stazPartenza.nome.toUpperCase());
                         const idxA = dett.fermate.findIndex(f => f.id === stazArrivo.codice || f.stazione.toUpperCase() === stazArrivo.nome.toUpperCase());
 
-                        // Verifica che il treno fermi ad entrambe le stazioni e che l'arrivo sia DOPO la partenza
                         if (idxP !== -1 && idxA !== -1 && idxA > idxP) {
                             const fPart = dett.fermate[idxP];
                             const fArr = dett.fermate[idxA];
@@ -342,11 +351,10 @@
                     } catch (e) {}
                 }));
 
-                // Ordina per orario di partenza
                 validi.sort((a, b) => a.oraPartenza - b.oraPartenza);
 
                 if (validi.length === 0) {
-                    cont.innerHTML = `<p style="font-size:0.9rem; color:#64748b;">Nessun treno diretto da ${stazPartenza.nome} a ${stazArrivo.nome} nelle prossime ore.</p>`;
+                    cont.innerHTML = `<p style="font-size:0.9rem; color:#64748b;">Nessun treno diretto da ${stazPartenza.nome} a ${stazArrivo.nome} nelle prossime ore di oggi.</p>`;
                     return;
                 }
 
