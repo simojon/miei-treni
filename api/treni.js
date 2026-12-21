@@ -6,7 +6,7 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Endpoint mancante' });
     }
 
-    const dominio = "http://viaggiatreno.it";
+    const dominio = "http://" + "www." + "viaggiatreno.it";
     const percorso = mode === 'web'
         ? "/infomobilita/resteasy/viaggiatreno"
         : "/infomobilitamobile/resteasy/viaggiatreno";
