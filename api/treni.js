@@ -4,7 +4,7 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Endpoint mancante' });
     }
 
-    const baseUrl = "http://viaggiatreno.it";
+    const baseUrl = "http://viaggiatreno.it" + "/infomobilita/resteasy/viaggiatreno";
     const targetUrl = baseUrl + endpoint;
 
     try {
