@@ -22,25 +22,26 @@
             background-color: var(--bg);
             color: var(--text);
             margin: 0;
-            padding: 20px;
+            padding: 14px;
             max-width: 500px;
             margin-inline: auto;
         }
-        h1 { font-size: 1.5rem; margin: 0; display: flex; justify-content: space-between; align-items: center; }
-        .sub-header { font-size: 0.78rem; color: var(--muted); margin: 4px 0 15px 0; display: flex; justify-content: space-between; }
+        h1 { font-size: 1.35rem; margin: 0; display: flex; justify-content: space-between; align-items: center; }
+        .sub-header { font-size: 0.75rem; color: var(--muted); margin: 3px 0 12px 0; display: flex; justify-content: space-between; }
         .tabs {
             display: flex;
-            gap: 8px;
-            margin-bottom: 12px;
+            gap: 6px;
+            margin-bottom: 10px;
         }
         .tab-btn {
             flex: 1;
-            padding: 10px;
+            padding: 8px;
             background: #e2e8f0;
             color: var(--text);
             border: none;
             border-radius: 8px;
             font-weight: 600;
+            font-size: 0.9rem;
             cursor: pointer;
         }
         .tab-btn.active {
@@ -49,19 +50,19 @@
         }
         .add-box {
             background: var(--card);
-            padding: 15px;
+            padding: 12px;
             border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            margin-bottom: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            margin-bottom: 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
         input, select, button {
-            padding: 12px;
+            padding: 10px;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
-            font-size: 1rem;
+            font-size: 0.95rem;
             box-sizing: border-box;
             width: 100%;
         }
@@ -73,7 +74,7 @@
             cursor: pointer;
         }
         button:active { opacity: 0.8; }
-        .btn-refresh { background-color: #334155; padding: 8px 12px; font-size: 0.85rem; width: auto; }
+        .btn-refresh { background-color: #334155; padding: 6px 10px; font-size: 0.8rem; width: auto; }
         .autocomplete-wrapper { position: relative; }
         .suggestions {
             position: absolute;
@@ -93,69 +94,133 @@
             padding: 10px 12px;
             cursor: pointer;
             border-bottom: 1px solid #f1f5f9;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
         .suggestion-item:hover { background-color: #f8fafc; }
         .soluzione-item {
-            padding: 12px;
+            padding: 10px;
             border: 1px solid #e2e8f0;
             border-radius: 8px;
-            margin-top: 8px;
+            margin-top: 6px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             background: #f8fafc;
         }
-        .soluzione-info strong { display: block; font-size: 1rem; }
-        .soluzione-info span { font-size: 0.85rem; color: var(--muted); }
+        .soluzione-info strong { display: block; font-size: 0.95rem; }
+        .soluzione-info span { font-size: 0.8rem; color: var(--muted); }
         .btn-add-mini {
             width: auto;
-            padding: 8px 12px;
+            padding: 6px 10px;
             background-color: var(--green);
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
+
+        /* NUOVA CARD COMPATTA */
         .train-card {
             background: var(--card);
-            padding: 16px;
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            margin-bottom: 12px;
-            position: relative;
+            padding: 11px 14px;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
         }
-        .train-header {
+        .train-card:active { background: #f8fafc; }
+        .compact-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 8px;
+            gap: 8px;
         }
-        .train-title { font-weight: bold; font-size: 1.1rem; }
-        .delete-btn {
-            background: none;
-            color: var(--muted);
-            padding: 4px 8px;
-            font-size: 0.9rem;
-            width: auto;
+        .train-main-id {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow: hidden;
+        }
+        .train-title { font-weight: 800; font-size: 1rem; white-space: nowrap; }
+        .train-dest {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #334155;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .compact-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
         .badge {
-            padding: 4px 8px;
+            padding: 3px 7px;
             border-radius: 6px;
             font-weight: bold;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             color: white;
         }
         .on-time { background-color: var(--green); }
         .late { background-color: var(--orange); }
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid #e2e8f0;
+        .delete-btn {
+            background: none;
+            color: #94a3b8;
+            padding: 2px 6px;
+            font-size: 0.95rem;
+            width: auto;
         }
-        .info-box span { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
-        .info-box strong { font-size: 1.1rem; }
-        .status-text { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+        .compact-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .key-metrics {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text);
+        }
+        .metric-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.88rem;
+        }
+        .metric-pill strong { font-size: 1rem; font-weight: 800; }
+        .last-pos {
+            font-size: 0.76rem;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 45%;
+            text-align: right;
+        }
+
+        /* DETTAGLI ESPANDIBILI AL TOCCO */
+        .train-details {
+            display: none;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 0.82rem;
+        }
+        .train-card.open .train-details { display: block; }
+        .full-route { font-weight: 600; color: var(--text); margin-bottom: 6px; }
+        .fermata-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            color: var(--muted);
+        }
+        .fermata-row.highlight {
+            color: var(--primary);
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
@@ -166,7 +231,7 @@
     </h1>
     <div class="sub-header">
         <span id="lastUpdate">In attesa...</span>
-        <span>Auto-aggiornamento: 30s</span>
+        <span>Auto: 30s • Tocca scheda per fermate</span>
     </div>
 
     <div class="add-box">
@@ -176,9 +241,9 @@
         </div>
 
         <!-- RICERCA PER NUMERO -->
-        <div id="boxNumero" style="display: flex; flex-direction: column; gap: 10px;">
+        <div id="boxNumero" style="display: flex; flex-direction: column; gap: 8px;">
             <div style="display: flex; gap: 8px;">
-                <input type="number" id="numeroTreno" placeholder="Es. 8815 o 19700" style="flex: 1;">
+                <input type="number" id="numeroTreno" placeholder="Es. 19700 o 4228" style="flex: 1;">
                 <button id="btnCerca" onclick="cercaFermate()" style="width: auto;">Cerca</button>
             </div>
             <select id="selectStazione" style="display: none;"></select>
@@ -186,17 +251,17 @@
         </div>
 
         <!-- RICERCA PER TRATTA -->
-        <div id="boxTratta" style="display: none; flex-direction: column; gap: 10px;">
+        <div id="boxTratta" style="display: none; flex-direction: column; gap: 8px;">
             <div class="autocomplete-wrapper">
-                <input type="text" id="inputPartenza" placeholder="Stazione di partenza (es. Ancona)" oninput="cercaStazione(this, 'partenza')">
+                <input type="text" id="inputPartenza" placeholder="Partenza (es. Loreto)" oninput="cercaStazione(this, 'partenza')">
                 <div class="suggestions" id="suggPartenza"></div>
             </div>
             <div class="autocomplete-wrapper">
-                <input type="text" id="inputArrivo" placeholder="Stazione di arrivo (es. Pesaro)" oninput="cercaStazione(this, 'arrivo')">
+                <input type="text" id="inputArrivo" placeholder="Arrivo (es. Ancona)" oninput="cercaStazione(this, 'arrivo')">
                 <div class="suggestions" id="suggArrivo"></div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
-                <label style="font-size: 0.85rem; color: var(--muted); white-space: nowrap;">Dalle ore:</label>
+                <label style="font-size: 0.82rem; color: var(--muted); white-space: nowrap;">Dalle ore:</label>
                 <input type="datetime-local" id="dataOraTratta" style="flex: 1;">
             </div>
             <button id="btnCercaTratta" onclick="cercaSoluzioni()">Trova Treni</button>
@@ -211,6 +276,7 @@
         let stazPartenza = null;
         let stazArrivo = null;
         let timerSuggerimenti = null;
+        let schedeAperte = new Set();
 
         window.addEventListener('DOMContentLoaded', () => {
             const now = new Date();
@@ -228,6 +294,13 @@
         
         aggiornaTutti(true);
         setInterval(() => aggiornaTutti(false), 30000);
+
+        function toggleDettagli(index) {
+            if (schedeAperte.has(index)) schedeAperte.delete(index);
+            else schedeAperte.add(index);
+            const card = document.getElementById(`card-${index}`);
+            if (card) card.classList.toggle('open');
+        }
 
         function cambiaTab(tipo) {
             document.getElementById('tabNumero').classList.toggle('active', tipo === 'numero');
@@ -301,25 +374,19 @@
                 const valData = document.getElementById('dataOraTratta').value;
                 const dataScelta = valData ? new Date(valData) : new Date();
                 const oggi = new Date();
-                
-                // Controllo se l'utente ha selezionato un giorno futuro
                 const isDomaniOPiu = dataScelta.getDate() !== oggi.getDate() || dataScelta.getMonth() !== oggi.getMonth();
 
                 const dataStr = formattaDataViaggiatreno(dataScelta);
                 const rawPartenze = await fetchTreni(`/partenze/${stazPartenza.codice}/${encodeURIComponent(dataStr)}`, 'mobile');
                 
                 let partenze = [];
-                try {
-                    partenze = JSON.parse(rawPartenze);
-                } catch (e) {
-                    partenze = [];
-                }
+                try { partenze = JSON.parse(rawPartenze); } catch (e) { partenze = []; }
 
                 if (!Array.isArray(partenze) || partenze.length === 0) {
                     if (isDomaniOPiu) {
-                        cont.innerHTML = '<p style="font-size:0.88rem; color:#ea580c;">ℹ️ I tabelloni in tempo reale di Viaggiatreno mostrano solo i treni della <strong>giornata di oggi</strong>. Riprova domani mattina oppure aggiungi il treno tramite il suo numero!</p>';
+                        cont.innerHTML = '<p style="font-size:0.85rem; color:#ea580c;">ℹ️ I tabelloni mostrano solo i treni di <strong>oggi</strong>. Riprova domani mattina oppure cercalo per numero!</p>';
                     } else {
-                        cont.innerHTML = '<p style="font-size:0.9rem; color:#64748b;">Nessun treno in partenza trovato nelle prossime ore di oggi.</p>';
+                        cont.innerHTML = '<p style="font-size:0.85rem; color:#64748b;">Nessun treno in partenza nelle prossime ore di oggi.</p>';
                     }
                     return;
                 }
@@ -357,7 +424,7 @@
                 validi.sort((a, b) => a.oraPartenza - b.oraPartenza);
 
                 if (validi.length === 0) {
-                    cont.innerHTML = `<p style="font-size:0.9rem; color:#64748b;">Nessun treno diretto da ${stazPartenza.nome} a ${stazArrivo.nome} nelle prossime ore di oggi.</p>`;
+                    cont.innerHTML = `<p style="font-size:0.85rem; color:#64748b;">Nessun treno diretto da ${stazPartenza.nome} a ${stazArrivo.nome} nelle prossime ore di oggi.</p>`;
                     return;
                 }
 
@@ -379,7 +446,6 @@
                 cont.innerHTML = html;
 
             } catch (err) {
-                console.error(err);
                 cont.innerHTML = `<p style="font-size:0.85rem; color:#d32f2f;">Errore: ${err.message}</p>`;
             } finally {
                 btn.textContent = "Trova Treni";
@@ -388,15 +454,7 @@
         }
 
         function salvaDiretto(numero, codOrigine, categoria, origine, destinazione, idStazioneScelta, nomeStazioneScelta) {
-            preferiti.push({
-                numero,
-                codOrigine,
-                categoria,
-                origine,
-                destinazione,
-                idStazioneScelta,
-                nomeStazioneScelta
-            });
+            preferiti.push({ numero, codOrigine, categoria, origine, destinazione, idStazioneScelta, nomeStazioneScelta });
             localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
             document.getElementById('risultatiTratta').innerHTML = '';
             document.getElementById('inputPartenza').value = '';
@@ -469,16 +527,16 @@
             });
 
             localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
-            
             document.getElementById('numeroTreno').value = '';
             select.style.display = 'none';
             document.getElementById('btnSalva').style.display = 'none';
-            
             aggiornaTutti(true);
         }
 
-        function rimuoviTreno(index) {
+        function rimuoviTreno(event, index) {
+            event.stopPropagation();
             preferiti.splice(index, 1);
+            schedeAperte.delete(index);
             localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
             aggiornaTutti(true);
         }
@@ -488,23 +546,25 @@
             const lastUpdateEl = document.getElementById('lastUpdate');
 
             if (preferiti.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:#64748b;">Nessun treno salvato. Aggiungine uno qui sopra!</p>';
+                container.innerHTML = '<p style="text-align:center; color:#64748b; font-size:0.9rem;">Nessun treno salvato. Aggiungine uno qui sopra!</p>';
                 lastUpdateEl.textContent = "Nessun treno attivo";
                 return;
             }
 
             if (mostraCaricamento) {
-                container.innerHTML = '<p style="text-align:center; color:#64748b;">Aggiornamento in corso...</p>';
+                container.innerHTML = '<p style="text-align:center; color:#64748b; font-size:0.9rem;">Aggiornamento...</p>';
             }
 
             let html = '';
 
             for (let i = 0; i < preferiti.length; i++) {
                 const t = preferiti[i];
+                const isOpen = schedeAperte.has(i) ? 'open' : '';
+
                 try {
                     const rawOrig = await fetchTreni(`/cercaNumeroTreno/${t.numero}`, 'mobile');
                     if (!rawOrig || rawOrig.trim() === "") {
-                        html += creaCardErrore(t, i, "Non circolante oggi (o non ancora partito)");
+                        html += creaCardErrore(t, i, "Non circolante oggi");
                         continue;
                     }
 
@@ -516,49 +576,60 @@
                     
                     const ritardo = dati.ritardo;
                     const badgeClass = ritardo > 0 ? 'late' : 'on-time';
-                    const badgeText = ritardo > 0 ? `+${ritardo} min` : (ritardo < 0 ? `${ritardo} min (anticipo)` : 'In orario');
+                    const badgeText = ritardo > 0 ? `+${ritardo} min` : (ritardo < 0 ? `${ritardo} min` : 'In orario');
 
-                    let arrivoStimato = "N/D";
-                    let binario = "Non disp.";
+                    let arrivoStimato = "--:--";
+                    let binario = "--";
 
                     if (fermata) {
                         const msArrivo = fermata.arrivoReale || (fermata.arrivo_teorico + (ritardo * 60000));
                         if (msArrivo) {
-                            const dataArr = new Date(msArrivo);
-                            arrivoStimato = dataArr.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                            arrivoStimato = new Date(msArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
                         }
-                        binario = fermata.binarioEffettivoArrivoDescrizione || fermata.binarioProgrammatoArrivoDescrizione || "Non disp.";
+                        binario = fermata.binarioEffettivoArrivoDescrizione || fermata.binarioProgrammatoArrivoDescrizione || "--";
                     }
 
-                    const ultimoRilevamento = dati.stazioneUltimoRilevamento ? `Ultimo rilevamento: ${dati.stazioneUltimoRilevamento}` : "Treno non ancora partito";
+                    const posBreve = dati.stazioneUltimoRilevamento ? `📍 ${dati.stazioneUltimoRilevamento}` : "Non partito";
+
+                    // Elenco fermate per vista espansa
+                    let fermateHtml = '';
+                    dati.fermate.forEach(f => {
+                        const ms = f.arrivoReale || f.arrivo_teorico || f.partenzaReale || f.partenza_teorica;
+                        const ora = ms ? new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+                        const isScelta = f.id === t.idStazioneScelta ? 'highlight' : '';
+                        fermateHtml += `<div class="fermata-row ${isScelta}"><span>${f.stazione}</span><span>${ora}</span></div>`;
+                    });
 
                     html += `
-                        <div class="train-card">
-                            <div class="train-header">
-                                <span class="train-title">${t.categoria} ${t.numero}</span>
-                                <div>
+                        <div class="train-card ${isOpen}" id="card-${i}" onclick="toggleDettagli(${i})">
+                            <div class="compact-top">
+                                <div class="train-main-id">
+                                    <span class="train-title">${t.categoria} ${t.numero}</span>
+                                    <span class="train-dest">➔ ${t.nomeStazioneScelta}</span>
+                                </div>
+                                <div class="compact-right">
                                     <span class="badge ${badgeClass}">${badgeText}</span>
-                                    <button class="delete-btn" onclick="rimuoviTreno(${i})">✕</button>
+                                    <button class="delete-btn" onclick="rimuoviTreno(event, ${i})">✕</button>
                                 </div>
                             </div>
-                            <div style="font-size: 0.9rem; font-weight: 500;">${dati.origine || t.origine} ➔ ${dati.destinazione || t.destinazione}</div>
-                            <div class="status-text">${ultimoRilevamento}</div>
                             
-                            <div class="info-grid">
-                                <div class="info-box">
-                                    <span>Arrivo a ${t.nomeStazioneScelta}</span>
-                                    <strong>${arrivoStimato}</strong>
+                            <div class="compact-bottom">
+                                <div class="key-metrics">
+                                    <span class="metric-pill">Arr. <strong>${arrivoStimato}</strong></span>
+                                    <span class="metric-pill">Bin. <strong>${binario}</strong></span>
                                 </div>
-                                <div class="info-box">
-                                    <span>Binario Previsto</span>
-                                    <strong>${binario}</strong>
-                                </div>
+                                <span class="last-pos">${posBreve}</span>
+                            </div>
+
+                            <div class="train-details">
+                                <div class="full-route">${dati.origine || t.origine} ➔ ${dati.destinazione || t.destinazione}</div>
+                                ${fermateHtml}
                             </div>
                         </div>
                     `;
 
                 } catch (e) {
-                    html += creaCardErrore(t, i, "Errore di connessione");
+                    html += creaCardErrore(t, i, "Errore connessione");
                 }
             }
 
@@ -570,12 +641,14 @@
         function creaCardErrore(t, index, msg) {
             return `
                 <div class="train-card" style="opacity: 0.7;">
-                    <div class="train-header">
-                        <span class="train-title">${t.categoria} ${t.numero}</span>
-                        <button class="delete-btn" onclick="rimuoviTreno(${index})">✕</button>
+                    <div class="compact-top">
+                        <div class="train-main-id">
+                            <span class="train-title">${t.categoria} ${t.numero}</span>
+                            <span class="train-dest">➔ ${t.nomeStazioneScelta}</span>
+                        </div>
+                        <button class="delete-btn" onclick="rimuoviTreno(event, ${index})">✕</button>
                     </div>
-                    <div>${t.origine} ➔ ${t.destinazione}</div>
-                    <div class="status-text" style="color: #d32f2f;">${msg} (Fermata: ${t.nomeStazioneScelta})</div>
+                    <div class="compact-bottom" style="color: #d32f2f;">${msg}</div>
                 </div>
             `;
         }
