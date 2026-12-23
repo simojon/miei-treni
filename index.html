@@ -541,7 +541,7 @@
             aggiornaTutti(true);
         }
 
-        async function aggiornaTutti(mostraCaricamento = false) {
+                async function aggiornaTutti(mostraCaricamento = false) {
             const container = document.getElementById('listaTreni');
             const lastUpdateEl = document.getElementById('lastUpdate');
 
@@ -555,7 +555,7 @@
                 container.innerHTML = '<p style="text-align:center; color:#64748b; font-size:0.9rem;">Aggiornamento...</p>';
             }
 
-            let html = '';
+            const risultati = [];
 
             for (let i = 0; i < preferiti.length; i++) {
                 const t = preferiti[i];
@@ -564,7 +564,11 @@
                 try {
                     const rawOrig = await fetchTreni(`/cercaNumeroTreno/${t.numero}`, 'mobile');
                     if (!rawOrig || rawOrig.trim() === "") {
-                        html += creaCardErrore(t, i, "Non circolante oggi");
+                        risultati.push({
+                            priorita: 3, // Non circolante oggi -> in fondo
+                            orarioMs: Infinity,
+                            html: creaCardErrore(t, i, "Non circolante oggi")
+                        });
                         continue;
                     }
 
@@ -580,10 +584,11 @@
 
                     let arrivoStimato = "--:--";
                     let binario = "--";
+                    let msArrivo = Infinity;
 
                     if (fermata) {
-                        const msArrivo = fermata.arrivoReale || (fermata.arrivo_teorico + (ritardo * 60000));
-                        if (msArrivo) {
+                        msArrivo = fermata.arrivoReale || (fermata.arrivo_teorico + (ritardo * 60000)) || Infinity;
+                        if (msArrivo !== Infinity) {
                             arrivoStimato = new Date(msArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
                         }
                         binario = fermata.binarioEffettivoArrivoDescrizione || fermata.binarioProgrammatoArrivoDescrizione || "--";
@@ -591,7 +596,10 @@
 
                     const posBreve = dati.stazioneUltimoRilevamento ? `Ultimo rilevamento: ${dati.stazioneUltimoRilevamento}` : "Non ancora partito";
 
-                    // Elenco fermate per vista espansa
+                    // Verifica se il treno è già arrivato a destinazione finale
+                    const ultimaFermata = dati.fermate[dati.fermate.length - 1];
+                    const arrivatoCapolinea = ultimaFermata && ultimaFermata.arrivoReale !== null;
+
                     let fermateHtml = '';
                     dati.fermate.forEach(f => {
                         const ms = f.arrivoReale || f.arrivo_teorico || f.partenzaReale || f.partenza_teorica;
@@ -600,8 +608,8 @@
                         fermateHtml += `<div class="fermata-row ${isScelta}"><span>${f.stazione}</span><span>${ora}</span></div>`;
                     });
 
-                    html += `
-                        <div class="train-card ${isOpen}" id="card-${i}" onclick="toggleDettagli(${i})">
+                    const cardHtml = `
+                        <div class="train-card ${isOpen}" id="card-${i}" onclick="toggleDettagli(${i})" style="${arrivatoCapolinea ? 'opacity: 0.75;' : ''}">
                             <div class="compact-top">
                                 <div class="train-main-id">
                                     <span class="train-title">${t.categoria} ${t.numero}</span>
@@ -628,12 +636,28 @@
                         </div>
                     `;
 
+                    risultati.push({
+                        priorita: arrivatoCapolinea ? 2 : 1, // 1 = attivo/in viaggio, 2 = già arrivato a destinazione
+                        orarioMs: msArrivo,
+                        html: cardHtml
+                    });
+
                 } catch (e) {
-                    html += creaCardErrore(t, i, "Errore connessione");
+                    risultati.push({
+                        priorita: 3,
+                        orarioMs: Infinity,
+                        html: creaCardErrore(t, i, "Errore connessione")
+                    });
                 }
             }
 
-            container.innerHTML = html;
+            // Ordina prima per fascia (attivi -> arrivati -> non circolanti) e poi per orario alla tua stazione
+            risultati.sort((a, b) => {
+                if (a.priorita !== b.priorita) return a.priorita - b.priorita;
+                return a.orarioMs - b.orarioMs;
+            });
+
+            container.innerHTML = risultati.map(r => r.html).join('');
             const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             lastUpdateEl.textContent = `Aggiornato alle ${ora}`;
         }
