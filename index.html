@@ -608,21 +608,31 @@
                         fermateHtml += `<div class="fermata-row ${isScelta}"><span>${f.stazione}</span><span>${ora}</span></div>`;
                     });
 
+                                        // Stile visivo differenziato: attivi ben marcati vs arrivati attenuati
+                    const stileCard = arrivatoCapolinea
+                        ? 'background: #f1f5f9; color: #64748b; border-left: 4px solid #cbd5e1; box-shadow: none;'
+                        : `background: #ffffff; border-left: 5px solid ${ritardo > 0 ? '#ea580c' : '#16a34a'}; box-shadow: 0 3px 10px rgba(0,0,0,0.08);`;
+
+                    const tagArrivato = arrivatoCapolinea
+                        ? '<span style="font-size:0.7rem; background:#e2e8f0; color:#475569; padding:2px 6px; border-radius:4px; font-weight:600;">ARRIVATO</span>'
+                        : '';
+
                     const cardHtml = `
-                        <div class="train-card ${isOpen}" id="card-${i}" onclick="toggleDettagli(${i})" style="${arrivatoCapolinea ? 'opacity: 0.75;' : ''}">
+                        <div class="train-card ${isOpen}" id="card-${i}" onclick="toggleDettagli(${i})" style="${stileCard}">
                             <div class="compact-top">
                                 <div class="train-main-id">
                                     <span class="train-title">${t.categoria} ${t.numero}</span>
-                                    <span class="train-dest">➔ ${t.nomeStazioneScelta}</span>
+                                    <span class="train-dest" style="${arrivatoCapolinea ? 'color:#64748b;' : ''}">➔ ${t.nomeStazioneScelta}</span>
+                                    ${tagArrivato}
                                 </div>
                                 <div class="compact-right">
-                                    <span class="badge ${badgeClass}">${badgeText}</span>
+                                    <span class="badge ${badgeClass}" style="${arrivatoCapolinea ? 'opacity: 0.65;' : ''}">${badgeText}</span>
                                     <button class="delete-btn" onclick="rimuoviTreno(event, ${i})">✕</button>
                                 </div>
                             </div>
                             
                             <div class="compact-bottom">
-                                <div class="key-metrics">
+                                <div class="key-metrics" style="${arrivatoCapolinea ? 'color:#64748b;' : ''}">
                                     <span class="metric-pill">Arr. <strong>${arrivoStimato}</strong></span>
                                     <span class="metric-pill">Bin. <strong>${binario}</strong></span>
                                 </div>
