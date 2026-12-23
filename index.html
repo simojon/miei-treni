@@ -263,6 +263,7 @@
             <div style="display: flex; gap: 8px; align-items: center;">
                 <label style="font-size: 0.82rem; color: var(--muted); white-space: nowrap;">Dalle ore:</label>
                 <input type="datetime-local" id="dataOraTratta" style="flex: 1;">
+                <button type="button" onclick="document.getElementById('dataOraTratta').blur(); cercaSoluzioni();" style="width: auto; padding: 10px 14px; background-color: #16a34a;">OK</button>
             </div>
             <button id="btnCercaTratta" onclick="cercaSoluzioni()">Trova Treni</button>
             <div id="risultatiTratta"></div>
