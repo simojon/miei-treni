@@ -197,7 +197,7 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 45%;
+            max-width: 55%;
             text-align: right;
         }
 
@@ -589,7 +589,7 @@
                         binario = fermata.binarioEffettivoArrivoDescrizione || fermata.binarioProgrammatoArrivoDescrizione || "--";
                     }
 
-                    const posBreve = dati.stazioneUltimoRilevamento ? `📍 ${dati.stazioneUltimoRilevamento}` : "Non partito";
+                    const posBreve = dati.stazioneUltimoRilevamento ? `Ultimo rilevamento: ${dati.stazioneUltimoRilevamento}` : "Non ancora partito";
 
                     // Elenco fermate per vista espansa
                     let fermateHtml = '';
