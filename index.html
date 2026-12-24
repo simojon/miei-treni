@@ -272,6 +272,17 @@
 
     <div id="listaTreni"></div>
 
+    <!-- Barra Backup JSON -->
+      <div style="max-width: 480px; margin: 20px auto 30px; padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button onclick="esportaTreniJSON()" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 10px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+        ⬇️ Esporta Treni (JSON)
+        </button>
+      <label style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 10px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-align: center;">
+        ⬆️ Importa Treni (JSON)
+        <input type="file" accept=".json" style="display: none;" onchange="importaTreniJSON(event)" />
+      </label>
+</div>
+
     <script>
         let trenoCorrente = null;
         let stazPartenza = null;
@@ -699,6 +710,40 @@
                 </div>
             `;
         }
+        function esportaTreniJSON() {
+    const dati = JSON.stringify(preferiti, null, 2);
+    const blob = new Blob([dati], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `backup_miei_treni_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function importaTreniJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importati = JSON.parse(e.target.result);
+            if (Array.isArray(importati)) {
+                preferiti = importati;
+                localStorage.setItem('mieiTreni', JSON.stringify(preferiti));
+                schedeAperte.clear();
+                aggiornaTutti(true);
+                alert("Treni importati con successo!");
+            } else {
+                alert("Il file selezionato non è valido.");
+            }
+        } catch (err) {
+            alert("Errore durante la lettura del file JSON.");
+        }
+    };
+    reader.readAsText(file);
+}
+
     </script>
 </body>
 </html>
