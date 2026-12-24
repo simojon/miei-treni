@@ -611,7 +611,7 @@
 
                     // Verifica se il treno è già arrivato a destinazione finale
                     const ultimaFermata = dati.fermate[dati.fermate.length - 1];
-                    const arrivatoCapolinea = ultimaFermata && ultimaFermata.arrivoReale !== null;
+                    const arrivatoCapolinea = (fermata && (fermata.arrivoReale !== null || fermata.partenzaReale !== null)) || (ultimaFermata && ultimaFermata.arrivoReale !== null);
 
                     let fermateHtml = '';
                     dati.fermate.forEach(f => {
@@ -627,7 +627,7 @@
                         : `background: #ffffff; border-left: 5px solid ${ritardo > 0 ? '#ea580c' : '#16a34a'}; box-shadow: 0 3px 10px rgba(0,0,0,0.08);`;
 
                     const tagArrivato = arrivatoCapolinea
-                        ? '<span style="font-size:0.7rem; background:#e2e8f0; color:#475569; padding:2px 6px; border-radius:4px; font-weight:600;">ARRIVATO</span>'
+                        ? '<span style="font-size:0.7rem; background:#e2e8f0; color:#475569; padding:2px 6px; border-radius:4px; font-weight:600;">PASSATO</span>'
                         : '';
 
                     const cardHtml = `
