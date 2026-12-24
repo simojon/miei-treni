@@ -577,22 +577,34 @@
                     const rawDati = await fetchTreni(`/andamentoTreno/${info.codLocOrig}/${t.numero}/${info.millisDataPartenza}`, 'mobile');
                     const dati = JSON.parse(rawDati);
 
-                    const fermata = dati.fermate.find(f => f.id === t.idStazioneScelta);
+                                        const fermata = dati.fermate.find(f => f.id === t.idStazioneScelta);
                     
                     const ritardo = dati.ritardo;
                     const badgeClass = ritardo > 0 ? 'late' : 'on-time';
                     const badgeText = ritardo > 0 ? `+${ritardo} min` : (ritardo < 0 ? `${ritardo} min` : 'In orario');
 
-                    let arrivoStimato = "--:--";
+                    let etichettaOra = "Arr.";
+                    let orarioStimato = "--:--";
                     let binario = "--";
-                    let msArrivo = Infinity;
+                    let msRiferimento = Infinity;
 
                     if (fermata) {
-                        msArrivo = fermata.arrivoReale || (fermata.arrivo_teorico + (ritardo * 60000)) || Infinity;
-                        if (msArrivo !== Infinity) {
-                            arrivoStimato = new Date(msArrivo).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                        // Controlla se è la stazione di origine (nessun arrivo previsto, solo partenza)
+                        const isSoloPartenza = !fermata.arrivo_teorico && !fermata.arrivoReale && (fermata.partenza_teorica || fermata.partenzaReale);
+
+                        if (isSoloPartenza) {
+                            etichettaOra = "Part.";
+                            msRiferimento = fermata.partenzaReale || (fermata.partenza_teorica + (ritardo * 60000)) || Infinity;
+                            binario = fermata.binarioEffettivoPartenzaDescrizione || fermata.binarioProgrammatoPartenzaDescrizione || "--";
+                        } else {
+                            etichettaOra = "Arr.";
+                            msRiferimento = fermata.arrivoReale || (fermata.arrivo_teorico + (ritardo * 60000)) || Infinity;
+                            binario = fermata.binarioEffettivoArrivoDescrizione || fermata.binarioProgrammatoArrivoDescrizione || fermata.binarioEffettivoPartenzaDescrizione || fermata.binarioProgrammatoPartenzaDescrizione || "--";
                         }
-                        binario = fermata.binarioEffettivoArrivoDescrizione || fermata.binarioProgrammatoArrivoDescrizione || "--";
+
+                        if (msRiferimento !== Infinity) {
+                            orarioStimato = new Date(msRiferimento).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+                        }
                     }
 
                     const posBreve = dati.stazioneUltimoRilevamento ? `Ultimo rilevamento: ${dati.stazioneUltimoRilevamento}` : "Non ancora partito";
@@ -609,7 +621,7 @@
                         fermateHtml += `<div class="fermata-row ${isScelta}"><span>${f.stazione}</span><span>${ora}</span></div>`;
                     });
 
-                                        // Stile visivo differenziato: attivi ben marcati vs arrivati attenuati
+                    // Stile visivo differenziato: attivi ben marcati vs arrivati attenuati
                     const stileCard = arrivatoCapolinea
                         ? 'background: #f1f5f9; color: #64748b; border-left: 4px solid #cbd5e1; box-shadow: none;'
                         : `background: #ffffff; border-left: 5px solid ${ritardo > 0 ? '#ea580c' : '#16a34a'}; box-shadow: 0 3px 10px rgba(0,0,0,0.08);`;
@@ -634,7 +646,7 @@
                             
                             <div class="compact-bottom">
                                 <div class="key-metrics" style="${arrivatoCapolinea ? 'color:#64748b;' : ''}">
-                                    <span class="metric-pill">Arr. <strong>${arrivoStimato}</strong></span>
+                                    <span class="metric-pill">${etichettaOra} <strong>${orarioStimato}</strong></span>
                                     <span class="metric-pill">Bin. <strong>${binario}</strong></span>
                                 </div>
                                 <span class="last-pos">${posBreve}</span>
@@ -648,8 +660,8 @@
                     `;
 
                     risultati.push({
-                        priorita: arrivatoCapolinea ? 2 : 1, // 1 = attivo/in viaggio, 2 = già arrivato a destinazione
-                        orarioMs: msArrivo,
+                        priorita: arrivatoCapolinea ? 2 : 1,
+                        orarioMs: msRiferimento,
                         html: cardHtml
                     });
 
